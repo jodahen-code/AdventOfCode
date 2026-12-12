@@ -1,0 +1,7 @@
+# Advent of Code personal inputs (AoC asks not to share them)
+**/input.txt
+
+# Lua / editor / OS noise
+*.luac
+.luarocks/
+.DS_Store
