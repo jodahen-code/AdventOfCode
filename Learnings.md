@@ -12,3 +12,9 @@ ipairs: iterates the sequencable int indexes
 pairs which iterates everything in unspecified order.
 
 \#t is 3 in this example
+
+
+
+
+
+tables in lua are crazy. They have an array part and a dictionary part. That way table[1] could mean either the dict key 1 or the index at 1.
