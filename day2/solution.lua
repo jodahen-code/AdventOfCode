@@ -1,17 +1,5 @@
--- Advent of Code - Day XX (YYYY)
--- Run: lua solution.lua
+local utils = require("utils.file")
 
---- Read file at path to string
----@param path string
----@return string
-local function read_input(path)
-	local file = assert(io.open(path, "r"), "could not open " .. path)
-
-	--- @type string
-	local content = file:read("*a")
-	file:close()
-	return content
-end
 
 ---parse to table of lines
 ---@param input string # one program per line
@@ -160,7 +148,7 @@ end
 COLOR_ORDER = "roygbv"
 local function main()
 	print("Order: ", COLOR_ORDER)
-	local input = read_input("input.txt")
+	local input = utils.read_input("day2/input.txt")
 	local data = parse(input)
 
 	part1(data)

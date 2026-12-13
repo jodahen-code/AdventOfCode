@@ -1,14 +1,5 @@
---- Read file at path to string
----@param path string
----@return string
-local function read_input(path)
-	local file = assert(io.open(path, "r"), "could not open " .. path)
-
-	--- @type string
-	local content = file:read("*a")
-	file:close()
-	return content
-end
+-- Add utils to package.path so require can find it
+local utils = require("utils.file")
 
 ---parse to tree lookup
 ---@param input string # the field to lookup
@@ -96,7 +87,7 @@ local function part1(tree_lookup)
 end
 
 local function main()
-	local input = read_input("input.txt")
+	local input = utils.read_input("day3_trees/input.txt")
 	print(input)
 	local tree_lookup = parse(input)
 

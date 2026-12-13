@@ -1,17 +1,4 @@
--- Advent of Code - Day XX (YYYY)
--- Run: lua solution.lua
-
---- Read file at path to string
----@param path string
----@return string
-local function read_input(path)
-	local file = assert(io.open(path, "r"), "could not open " .. path)
-
-	--- @type string
-	local content = file:read("*a")
-	file:close()
-	return content
-end
+local utils = require("utils.file")
 
 ---parse to a table of ints.
 ---@param input string # one crate id per line
@@ -122,7 +109,7 @@ end
 
 
 local function main()
-	local input = read_input("input.txt")
+	local input = utils.read_input("day1/input.txt")
 	local data = parse(input)
 
 	part1(data)
@@ -130,3 +117,13 @@ local function main()
 end
 
 main()
+
+
+
+
+
+
+
+
+
+
