@@ -12,4 +12,15 @@ function M.read_input(path)
 	return content
 end
 
+--- Read file at path to array of lines
+---@param path string
+---@return string[] # array of lines
+function M.read_input_lines(path)
+	local lines = {}
+	for line in io.lines(path) do
+		table.insert(lines, line)
+	end
+	return lines
+end
+
 return M

@@ -26,3 +26,15 @@ most elegant is to structure the project, so that every file include / require p
 
 require searches in package paths with ? as replacement for the module name
 io.open searches files from the cwd of the process . os.getenv("PWD")
+
+
+
+
+Metatables control the behaviour of a type. tables and userdata have individual ones while other types share an instance of one.
+It controls what happens with a type, when it is used in addition, comparisons, indexing, the length operator #, 
+
+Metatable is structured into keys: events and values: metamethods. So if the type is hit with some event, the corresponding metamethod fires
+
+When Lua performs one of these operations over a value, it checks whether this value has a metatable with the corresponding event. If so, the value associated with that key (the metamethod) controls how Lua will perform the operation. 
+
+for example

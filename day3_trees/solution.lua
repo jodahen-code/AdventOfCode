@@ -1,4 +1,3 @@
--- Add utils to package.path so require can find it
 local utils = require("utils.file")
 
 ---parse to tree lookup
