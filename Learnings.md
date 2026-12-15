@@ -118,3 +118,13 @@ Works, when luals' config .luarc.json has its workspace configured to find libra
 
 ### @overload
 To have luals active for the inspect class function of the luarocks package inspect I found a way with @overload. It is supposed to be used to declare the signature of a callable class.
+
+
+
+
+
+
+
+
+
+## What is luajjit
