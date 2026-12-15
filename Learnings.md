@@ -38,3 +38,83 @@ Metatable is structured into keys: events and values: metamethods. So if the typ
 When Lua performs one of these operations over a value, it checks whether this value has a metatable with the corresponding event. If so, the value associated with that key (the metamethod) controls how Lua will perform the operation. 
 
 for example
+
+
+## package.path
+My Env vars are not set for lua. Turns out the path is set from the luaconf.h file.
+
+
+## package.loaded
+
+**example for top level entries**
+
+package:
+debug:
+io:
+os:
+_G:
+utils.pretty_print:
+coroutine:
+utils.file:
+utf8:
+table:
+math:
+string:
+
+
+What is _G ?
+
+
+
+> [!IMPORTANT]
+> List of loaded dlls with lua tables and functions.
+> What is _G?
+> it is where requre first searches for a module
+
+
+
+
+
+
+## package.searchers
+
+if require doesn't find the module inside the package.loaded it searches a loader for the module.
+It is guided by the package.searchers
+
+**example entries**
+
+1: function: 0x5574ae604980
+2: function: 0x5574ae6049c0
+3: function: 0x5574ae604a00
+4: function: 0x5574ae604a40
+
+
+Those are the default searcher functions. The defaults are
+
+1. Search in package.preload
+2. Search in lua library using package.path
+3. Search for Clibrary lua modules with package.cpath
+4. all in one loader also at package.cpath
+
+
+All searchers here return as an extra value the file name of where the module was found except for package.preload
+
+The last 3 use package.searchpath to find module at certain paths
+
+### But what is a loader?
+It is a separate program or framework to load lua into an environment and make it executable
+
+
+
+## What is luarocks
+> the package manager for lua
+
+
+
+## luals
+
+### go to definition
+Works, when luals' config .luarc.json has its workspace configured to find library lua files.
+
+### @overload
+To have luals active for the inspect class function of the luarocks package inspect I found a way with @overload. It is supposed to be used to declare the signature of a callable class.
