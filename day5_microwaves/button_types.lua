@@ -10,10 +10,9 @@ local DIGIT_APPEND = "%[(%d)%]"
 local MULT = "%[%*(%d)%]"
 local DIV = "%[/(%d)%]"
 local REPLACE = "%[(%d)->(%d)%]"
-local REPLACE = "%[(%d)->(%d)%]"
 ---get function for button signature
 ---@param sig string
----@return fun(number: integer): integer
+---@return fun(number: integer): integer?
 local function get_btn_func_from_sig(sig)
 	print(sig)
 	local digit_to_append = tonumber(sig:match(DIGIT_APPEND))
@@ -40,7 +39,7 @@ local function get_btn_func_from_sig(sig)
 		return function(number)
 			local s = tostring(number)
 			local repl = s:gsub(replacee, replacer)
-			return tonumber(repl)
+			return math.tointeger(repl)
 		end
 	elseif sig == "[oct]" then
 		return function(number)

@@ -8,11 +8,18 @@
 --
 -- every number that they can reach with at most three button presses (starting from the screen displaying 0).
 --
--- Naive solution:
+-- Naive solution for part1:
 -- for n buttons, build all possible combinations of 3 buttons. That is n^3 and check what number results.
 -- If that number wasnt found yet, then add it to reachable numbers. O(n^3)
+--
+--
+-- Solution for part2:
+-- General dfs with smart stop conditions
+-- 1. Don't search from an operation-number pair when it was previously visited
+-- 2. Don't search from an operation, that produces a value greater than 9999
 local utils = require("utils.file")
 local get_func_from_sig = require("day5_microwaves.button_types")
+local inspect = require("inspect")
 
 ---Builds the map of button signature to function to execute
 ---@param buttons string
@@ -29,12 +36,7 @@ local function build_available_buttons(buttons)
 	return btn_func
 end
 
-local function main()
-	local start_time = os.clock()
-	local available_buttons = utils.read_input("day5_microwaves/input.txt")
-
-	local btn_func = build_available_buttons(available_buttons)
-
+local function part1(btn_func)
 	local start = 0
 	local num_from_buttons = {}
 
@@ -55,7 +57,45 @@ local function main()
 	end
 
 	print("sum: ", sum)
+end
 
+local function part2(btn_func)
+	local start = 0
+	local visited = {}
+	local number_set = {
+		[0] = true,
+	}
+
+	local function dfs(number)
+		for sig, func in pairs(btn_func) do
+			local new_num = func(number)
+			visited[sig] = visited[sig] or {}
+
+			if new_num <= 9999 and not visited[sig][new_num] then
+				visited[sig][new_num] = true
+				number_set[new_num] = true
+				dfs(new_num)
+			end
+		end
+	end
+
+	dfs(start)
+
+	local sum = 0
+	for num, _ in pairs(number_set) do
+		sum = sum + num
+	end
+	inspect(visited)
+	print("sum: ", sum)
+end
+
+local function main()
+	local start_time = os.clock()
+	-- local available_buttons = utils.read_input("day5_microwaves/example.txt")
+	local available_buttons = utils.read_input("day5_microwaves/input.txt")
+
+	local btn_func = build_available_buttons(available_buttons)
+	part2(btn_func)
 	local end_time = os.clock()
 	print("Execution time:", end_time - start_time, "seconds")
 	print("Execution time:", (end_time - start_time) * 1000, "milli seconds")
