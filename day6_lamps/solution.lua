@@ -79,78 +79,106 @@ end
 
 ---talking topleft to bottom right diagonals
 ---works only until half (the largest diagonal)
-local function new_diag_from_old(old_diag)
+---
+---
+---new idea is just a visited lookup instead of all the left right stuff
+---and assign x and y offsets from the middle
+local function traverse_lampgrid_diagonally_and_assign_midoffsets()
 	--- case when we have only the corner
-	if #old_diag == 1 then
-		local old = old_diag[1]
-		local tl = lamp_map[old][1]
-		local br = lamp_map[old][2]
-		lamp_map[tl].down = old
-		lamp_map[br].left = old
 
-		lamp_map[old].up = tl
-		lamp_map[old].right = br
-
-		return { lamp_map[old][1], lamp_map[old][2] }
-	end
-
-	local old_tl = old_diag[1]
-	local old_br = old_diag[#old_diag]
-
-	local function is_other_above(lamp_id, other)
-		return (is_edge(other) or is_corner(other)) and other ~= lamp_map[lamp_id].down
-	end
-
-	local function is_other_to_the_right(lamp_id, other)
-		return (is_edge(other) or is_corner(other)) and other ~= lamp_map[lamp_id].left
-	end
+	local visited_lamps = {}
+	local grid_side_len = math.sqrt(lamp_map.count)
+	local n_diags = 1 + 2 * (grid_side_len - 1)
+	local max_diag_len = grid_side_len
+	local max_mid_offset = math.floor(grid_side_len / 2)
+	local half_reached = false
 
 	local function get_top_right(tl, br)
 		for _, nbr_tl in ipairs(lamp_map[tl]) do
 			for _, nbr_br in ipairs(lamp_map[br]) do
-				if nbr_br == nbr_tl and lamp_map[br].left ~= nbr_br and not lamp_map[tl].down ~= nbr_tl then
+				--- the two lamps of a diagonal work together to find common neighbours
+				--- one is bottomleft and the other is top right
+				--- the bottomleft was already visited in a previous diagonal
+				if nbr_br == nbr_tl and not visited_lamps[nbr_br] then
 					return nbr_br
 				end
 			end
 		end
 	end
 
-	local new_tl
-	for _, neighbour in ipairs(lamp_map[old_tl]) do
-		if is_other_above(old_tl, neighbour) then
-			new_tl = neighbour
+	--- start at random corner
+	--- x and y are the lamps coords with the middle lamp at (0,0)
+	--- x is left to right
+	--- y is bottom to top
+	local first_corner = lamp_map.corners[1]
+	lamp_map[first_corner].x = -max_mid_offset
+	lamp_map[first_corner].y = -max_mid_offset
+	local diag = { first_corner }
+	visited_lamps[first_corner] = true
+
+	for _ = 1, n_diags do
+		local new_diag = {}
+
+		---If half diagonal has not been reached yet,
+		---then we still need to get new top lefts and
+		---bottom rights. We're still growing the diagonal
+		local new_tl
+		local new_br
+		if not half_reached then
+			local old_tl = diag[1]
+			for _, nbr in ipairs(lamp_map[old_tl]) do
+				if not visited_lamps[nbr] and (is_edge(nbr) or is_corner(nbr)) then
+					new_tl = nbr
+				end
+			end
+			---here the new topleft is always above the old
+			lamp_map[new_tl].x = lamp_map[old_tl].x
+			lamp_map[new_tl].y = lamp_map[old_tl].y + 1
+			visited_lamps[new_tl] = true
+
+			local old_br = diag[#diag]
+			for _, nbr in ipairs(lamp_map[old_br]) do
+				if not visited_lamps[nbr] and (is_edge(nbr) or is_corner(nbr)) then
+					new_br = nbr
+				end
+			end
+			---here the new bottom right is always right of the old
+			lamp_map[new_br].x = lamp_map[old_br].x + 1
+			lamp_map[new_br].y = lamp_map[old_br].y
+			visited_lamps[new_br] = true
 		end
-	end
-	lamp_map[old_tl].up = new_tl
-	lamp_map[new_tl].down = old_tl
 
-	local new_br
-	for _, neighbour in ipairs(lamp_map[old_br]) do
-		if is_other_to_the_right(old_br, neighbour) then
-			new_br = neighbour
+		---new tl is the first lamp on the diagonal
+		if new_tl then
+			table.insert(new_diag, new_tl)
 		end
+
+		for k = 1, #diag - 1 do
+			local tl = diag[k]
+			local br = diag[k + 1]
+			local tr = get_top_right(tl, br)
+			table.insert(new_diag, tr)
+
+			lamp_map[tr].x = lamp_map[tl].x + 1
+			lamp_map[tr].y = lamp_map[tl].y
+			visited_lamps[tr] = true
+			if lamp_map[tr].x == 0 and lamp_map[tr].y == 0 then
+				print(tr, " is mid")
+			end
+		end
+
+		---new br is the last lamp on the diagonal
+		if new_br then
+			table.insert(new_diag, new_br)
+		end
+
+		---switch on half reached
+		if #new_diag == max_diag_len then
+			half_reached = true
+		end
+
+		diag = new_diag
 	end
-	lamp_map[old_br].right = new_br
-	lamp_map[new_br].left = old_br
-
-	local new_diag = { new_tl }
-
-	for i = 1, #old_diag - 1 do
-		local tl = old_diag[i]
-		local br = old_diag[i + 1]
-		local next = get_top_right(tl, br)
-		table.insert(new_diag, next)
-
-		lamp_map[br].top = next
-		lamp_map[tl].right = next
-
-		lamp_map[next].down = br
-		lamp_map[next].left = tl
-	end
-
-	table.insert(new_diag, new_br)
-
-	return new_diag
 end
 
 local function part1()
@@ -170,113 +198,36 @@ local function part1()
 	print(diag[mid])
 end
 
-
-
-local function gen_possible_coords(origin_x, origin_y, distance)
-	local offsets = {}
-
-	for i = 0, distance do
-		local x = i
-		local y = distance - i
-		table.insert(offsets, { x = origin_x + x, y = origin_y + y, offsetx = x, offsety = y })
-		table.insert(offsets, { x = origin_x - x, y = origin_y - y, offsetx = -x, offsety = -y })
-		if x ~= 0 and y ~= 0 then
-			table.insert(offsets, { x = origin_x - x, y = origin_y + y, offsetx = - x, offsety = y  })
-			table.insert(offsets, { x = origin_x + x, y = origin_y - y, offsetx = x, offsety = -y })
-		end
-	end
-	return offsets
-end
-
-local function points_are_equal(...)
-	if select("#", ...) == 0 then
-		return nil
-	end
-
-	local points = { ... }
-
-	local x = points[1].x
-	local y = points[1].y
-
-	for _, p in ipairs(points) do
-		if p.x ~= x or p.y ~= y then
-			return false
-		end
-	end
-
-	return true
-end
-
 local function part2()
-	--- use bfs for shortest paths
-	local function bfs_assign_dist_from_start(start)
-		local queue = { start }
-		local visited = {}
-
-		lamp_map[start]["dist_from_" .. start] = 0
-		visited[start] = true
-		while #queue ~= 0 do
-			local curr = table.remove(queue, 1)
-
-			for _, nbr in ipairs(lamp_map[curr]) do
-				if not visited[nbr] then
-					local label = "dist_from_" .. start
-					table.insert(queue, nbr)
-					visited[nbr] = true
-					--- only set if not previously set.
-					lamp_map[nbr][label] = lamp_map[curr][label] + 1
-				end
-			end
-		end
-	end
-
-	print("first bfs")
-	bfs_assign_dist_from_start(1)
-	print("second bfs")
-	bfs_assign_dist_from_start(2)
-	print("third bfs")
-	bfs_assign_dist_from_start(3)
-
 	-- MAGIC NUMBERS:
 	-- for example
-	-- local id = 9
-	-- local origin1_x = 11
-	-- local origin1_y = 20
-	-- local origin2_x = 10
-	-- local origin2_y = 22
-	-- local origin3_x = 12
-	-- local origin3_y = 20
+	local id = 9
+	local origin1_x = 11
+	local origin1_y = 20
+	local origin2_x = 10
+	local origin2_y = 22
+	local origin3_x = 12
+	local origin3_y = 20
 
 	-- for input
-	local id = 2026
-	local origin1_x = 47
-	local origin1_y = 30
-	local origin2_x = 29
-	local origin2_y = 59
-	local origin3_x = 56
-	local origin3_y = 35
+	-- local id = 2026
+	-- local origin1_x = 47
+	-- local origin1_y = 30
+	-- local origin2_x = 29
+	-- local origin2_y = 59
+	-- local origin3_x = 56
+	-- local origin3_y = 35
+	--
+	--
+	traverse_lampgrid_diagonally_and_assign_midoffsets()
 
-	print(inspect(lamp_map[id]))
-	local dist1 = lamp_map[id]["dist_from_1"]
-	local dist2 = lamp_map[id]["dist_from_2"]
-	local dist3 = lamp_map[id]["dist_from_3"]
-
-	print("going into hte loops")
-	local coords1 = gen_possible_coords(origin1_x, origin1_y, dist1)
-	local coords2 = gen_possible_coords(origin2_x, origin2_y, dist2)
-	local coords3 = gen_possible_coords(origin3_x, origin3_y, dist3)
-
-	for _, p1 in ipairs(coords1) do
-		for _, p2 in ipairs(coords2) do
-			for _, p3 in ipairs(coords3) do
-				if points_are_equal(p1, p2, p3) then
-          print()
-					print("Together at: ", inspect(p1), inspect(p2) ,inspect(p3))
-          print()
-				end
-			end
-		end
-	end
+	--     print()
+	--     print()
+	--   for i,l in ipairs(lamp_map) do
+	--     print(i)
+	-- print(inspect(l))
+	--     print()
+	--   end
 end
 
 local function main()
@@ -287,7 +238,7 @@ local function main()
 	build_lamp_map_from_lines(lines)
 
 	print(lamp_map.count)
-  print(inspect(lamp_map.corners))
+	print(inspect(lamp_map.corners))
 
 	-- part1()
 	part2()
