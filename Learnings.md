@@ -15,6 +15,8 @@ pairs which iterates everything in unspecified order.
 
 
 
+only tables in lua are references. But still passed by reference value to a function
+
 
 
 tables in lua are crazy. They have an array part and a dictionary part. That way table[1] could mean either the dict key 1 or the index at 1.
@@ -128,3 +130,15 @@ To have luals active for the inspect class function of the luarocks package insp
 
 
 ## What is luajjit
+
+
+
+
+
+
+
+
+
+## Iterators in lua
+Are just functions. After keyword in comes a function, that gets called. Its return value is bound. The loop stops when
+nil is returned

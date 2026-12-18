@@ -16,7 +16,9 @@
 local utils = require("utils.file")
 local inspect = require("inspect")
 
-local lamp_map = {}
+local lamps = {}
+
+lamps.map = {}
 
 local function merge(a, b)
 	for k, v in pairs(b) do
@@ -26,11 +28,11 @@ local function merge(a, b)
 end
 
 local function is_edge(lampId)
-	return #lamp_map[lampId] == 3
+	return #lamps.map[lampId] == 3
 end
 
 local function is_corner(lampId)
-	return #lamp_map[lampId] == 2
+	return #lamps.map[lampId] == 2
 end
 
 ---parse lines to lamp map
@@ -44,22 +46,22 @@ local function build_lamp_map_from_lines(lines)
 		local lampId = math.tointeger(head)
 		assert(lampId, "head couldn't be interpreted as integer head=", head)
 
-		lamp_map[lampId] = lamp_map[lampId] or {}
+		lamps.map[lampId] = lamps.map[lampId] or {}
 
 		for other in tail:gmatch("%d+") do
 			local otherId = math.tointeger(other)
 			assert(otherId, "otherId couldn't be interpreted as integer otherId=", otherId)
-			table.insert(lamp_map[lampId], otherId)
+			table.insert(lamps.map[lampId], otherId)
 
-			lamp_map[otherId] = lamp_map[otherId] or {}
-			table.insert(lamp_map[otherId], lampId)
+			lamps.map[otherId] = lamps.map[otherId] or {}
+			table.insert(lamps.map[otherId], lampId)
 		end
 	end
 
 	local count = 0
 	local edges = {}
 	local corners = {}
-	for id, _ in pairs(lamp_map) do
+	for id, _ in pairs(lamps.map) do
 		count = count + 1
 
 		if is_corner(id) then
@@ -69,12 +71,12 @@ local function build_lamp_map_from_lines(lines)
 		end
 	end
 
-	lamp_map.edges = edges
-	lamp_map.corners = corners
-	lamp_map.count = count
+	lamps.edges = edges
+	lamps.corners = corners
+	lamps.count = count
 
 	-- print(inspect(map))
-	return lamp_map
+	return lamps
 end
 
 ---talking topleft to bottom right diagonals
@@ -87,15 +89,15 @@ local function traverse_lampgrid_diagonally_and_assign_midoffsets()
 	--- case when we have only the corner
 
 	local visited_lamps = {}
-	local grid_side_len = math.sqrt(lamp_map.count)
+	local grid_side_len = math.sqrt(lamps.count)
 	local n_diags = 1 + 2 * (grid_side_len - 1)
 	local max_diag_len = grid_side_len
 	local max_mid_offset = math.floor(grid_side_len / 2)
 	local half_reached = false
 
 	local function get_top_right(tl, br)
-		for _, nbr_tl in ipairs(lamp_map[tl]) do
-			for _, nbr_br in ipairs(lamp_map[br]) do
+		for _, nbr_tl in ipairs(lamps.map[tl]) do
+			for _, nbr_br in ipairs(lamps.map[br]) do
 				--- the two lamps of a diagonal work together to find common neighbours
 				--- one is bottomleft and the other is top right
 				--- the bottomleft was already visited in a previous diagonal
@@ -110,9 +112,9 @@ local function traverse_lampgrid_diagonally_and_assign_midoffsets()
 	--- x and y are the lamps coords with the middle lamp at (0,0)
 	--- x is left to right
 	--- y is bottom to top
-	local first_corner = lamp_map.corners[1]
-	lamp_map[first_corner].x = -max_mid_offset
-	lamp_map[first_corner].y = -max_mid_offset
+	local first_corner = lamps.corners[1]
+	lamps.map[first_corner].x = -max_mid_offset
+	lamps.map[first_corner].y = -max_mid_offset
 	local diag = { first_corner }
 	visited_lamps[first_corner] = true
 
@@ -126,25 +128,25 @@ local function traverse_lampgrid_diagonally_and_assign_midoffsets()
 		local new_br
 		if not half_reached then
 			local old_tl = diag[1]
-			for _, nbr in ipairs(lamp_map[old_tl]) do
+			for _, nbr in ipairs(lamps.map[old_tl]) do
 				if not visited_lamps[nbr] and (is_edge(nbr) or is_corner(nbr)) then
 					new_tl = nbr
 				end
 			end
 			---here the new topleft is always above the old
-			lamp_map[new_tl].x = lamp_map[old_tl].x
-			lamp_map[new_tl].y = lamp_map[old_tl].y + 1
+			lamps.map[new_tl].x = lamps.map[old_tl].x
+			lamps.map[new_tl].y = lamps.map[old_tl].y + 1
 			visited_lamps[new_tl] = true
 
 			local old_br = diag[#diag]
-			for _, nbr in ipairs(lamp_map[old_br]) do
+			for _, nbr in ipairs(lamps.map[old_br]) do
 				if not visited_lamps[nbr] and (is_edge(nbr) or is_corner(nbr)) then
 					new_br = nbr
 				end
 			end
 			---here the new bottom right is always right of the old
-			lamp_map[new_br].x = lamp_map[old_br].x + 1
-			lamp_map[new_br].y = lamp_map[old_br].y
+			lamps.map[new_br].x = lamps.map[old_br].x + 1
+			lamps.map[new_br].y = lamps.map[old_br].y
 			visited_lamps[new_br] = true
 		end
 
@@ -159,10 +161,10 @@ local function traverse_lampgrid_diagonally_and_assign_midoffsets()
 			local tr = get_top_right(tl, br)
 			table.insert(new_diag, tr)
 
-			lamp_map[tr].x = lamp_map[tl].x + 1
-			lamp_map[tr].y = lamp_map[tl].y
+			lamps.map[tr].x = lamps.map[tl].x + 1
+			lamps.map[tr].y = lamps.map[tl].y
 			visited_lamps[tr] = true
-			if lamp_map[tr].x == 0 and lamp_map[tr].y == 0 then
+			if lamps.map[tr].x == 0 and lamps.map[tr].y == 0 then
 				print(tr, " is mid")
 			end
 		end
@@ -182,10 +184,10 @@ local function traverse_lampgrid_diagonally_and_assign_midoffsets()
 end
 
 local function part1()
-	print(inspect(lamp_map))
+	print(inspect(lamps.map))
 
-	local diag = { lamp_map.corners[1] }
-	local max_diag_len = math.sqrt(lamp_map.count)
+	local diag = { lamps.corners[1] }
+	local max_diag_len = math.sqrt(lamps.count)
 	local mid = math.ceil(max_diag_len / 2)
 
 	--- next diag from previous
@@ -201,33 +203,89 @@ end
 local function part2()
 	-- MAGIC NUMBERS:
 	-- for example
-	local id = 9
-	local origin1_x = 11
-	local origin1_y = 20
-	local origin2_x = 10
-	local origin2_y = 22
-	local origin3_x = 12
-	local origin3_y = 20
+	-- local id = 7
+	-- local origin1_x = 11
+	-- local origin1_y = 20
+	-- local origin2_x = 10
+	-- local origin2_y = 22
+	-- local origin3_x = 12
+	-- local origin3_y = 20
 
 	-- for input
-	-- local id = 2026
-	-- local origin1_x = 47
-	-- local origin1_y = 30
-	-- local origin2_x = 29
-	-- local origin2_y = 59
-	-- local origin3_x = 56
-	-- local origin3_y = 35
-	--
-	--
+	local id = 2026
+	local origin1_x = 47
+	local origin1_y = 30
+	local origin2_x = 29
+	local origin2_y = 59
+	local origin3_x = 56
+	local origin3_y = 35
+
 	traverse_lampgrid_diagonally_and_assign_midoffsets()
 
-	--     print()
-	--     print()
-	--   for i,l in ipairs(lamp_map) do
-	--     print(i)
-	-- print(inspect(l))
-	--     print()
-	--   end
+	---check all 4 rotations of the midoffset coord system
+	---then transpose and check all the transposed 4 rotations
+	---Each check calculates the offset of its coord to the given coord for 1.
+	---Then it applies the same offset to the coords of 2 and 3, which then must each match
+	---their respective given coords. Then we know the coord system is valid and check
+	---the coords of the lamp with id
+
+	local function rotate_coords_90_math_neg()
+		for _, lamp_info in pairs(lamps.map) do
+			local tmp_x = lamp_info.x
+			lamp_info.x = -lamp_info.y
+			lamp_info.y = tmp_x
+		end
+	end
+
+	local function transpose_coords()
+		for _, lamp_info in pairs(lamps.map) do
+			local tmp_x = lamp_info.x
+			lamp_info.x = lamp_info.y
+			lamp_info.y = tmp_x
+		end
+	end
+
+	local function do_coords_pass()
+		local x1 = lamps.map[1].x
+		local y1 = lamps.map[1].y
+
+		local offsetx = origin1_x - x1
+		local offsety = origin1_y - y1
+
+		print("Working with offset: ", offsetx, offsety)
+
+		local x3 = lamps.map[3].x
+		local y3 = lamps.map[3].y
+		if x3 + offsetx ~= origin3_x or y3 + offsety ~= origin3_y then
+			print("Coords failed for 3 which wants", origin3_x, origin3_y, "but got", x3 + offsetx, y3 + offsety)
+			return false
+		end
+
+		local x2 = lamps.map[2].x
+		local y2 = lamps.map[2].y
+		if x2 + offsetx ~= origin2_x or y2 + offsety ~= origin2_y then
+			print("Coords failed for 2 which wants", origin2_x, origin2_y, "but got", x2 + offsetx, y2 + offsety)
+			return false
+		end
+
+		print("coords passed with offset", offsetx, offsety)
+		return true, offsetx, offsety
+	end
+
+	for i = 1, 8 do
+		if i == 5 then
+			transpose_coords()
+		end
+
+		local passed, offsetx, offsety = do_coords_pass()
+
+		if passed then
+			print("lamp: ", id, " x: ", lamps.map[id].x + offsetx, "y: ", lamps.map[id].y + offsety)
+			return
+		end
+
+		rotate_coords_90_math_neg()
+	end
 end
 
 local function main()
@@ -237,15 +295,8 @@ local function main()
 	local lines = utils.read_input_lines("day6_lamps/input.txt")
 	build_lamp_map_from_lines(lines)
 
-	print(lamp_map.count)
-	print(inspect(lamp_map.corners))
-
 	-- part1()
 	part2()
-
-	-- local lol =gen_possible_coords(0, 0, 20)
-	-- print(#lol)
-	-- print(inspect(lol))
 
 	local end_time = os.clock()
 	print("Execution time:", end_time - start_time, "seconds")
